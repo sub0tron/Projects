@@ -3,8 +3,9 @@ import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Field, Modal, NumberInput, Segmented, cx, seriesColor } from '../ui/primitives';
 import { useFinance } from '../../store/FinanceContext';
 import { bucketForCategory, logTransaction } from '../../store/actions';
-import { fmtUsd, splitIncome, toISODate } from '../../utils/finance';
+import { fmtMoney, splitIncome, toISODate } from '../../utils/finance';
 import type { TransactionType } from '../../types';
+import { currencySymbol } from '../../utils/currency';
 
 const EXPENSE_CATS = ['Groceries', 'Dining', 'Transport', 'Shopping', 'Entertainment', 'Utilities', 'Health', 'Subscriptions', 'Other'];
 const INCOME_CATS = ['Paycheck', 'Side income', 'Refund', 'Gift', 'Interest', 'Other income'];
@@ -56,7 +57,7 @@ export function QuickLogModal({ open, onClose }: { open: boolean; onClose: () =>
         <>
           <button type="button" className="btn btn-ghost flex-1 md:flex-none" onClick={onClose}>Cancel</button>
           <button type="button" className="btn btn-primary flex-1" disabled={!amount || amount <= 0} onClick={submit}>
-            {type === 'income' ? 'Log income' : 'Log expense'} {amount ? fmtUsd(amount) : ''}
+            {type === 'income' ? 'Log income' : 'Log expense'} {amount ? fmtMoney(amount) : ''}
           </button>
         </>
       }
@@ -78,7 +79,7 @@ export function QuickLogModal({ open, onClose }: { open: boolean; onClose: () =>
           ]}
         />
         <div ref={wrap}>
-          <NumberInput value={amount} onChange={setAmount} prefix="$" ariaLabel="Amount" placeholder="0.00" className="[&_input]:!text-2xl [&_input]:!min-h-14 [&_input]:font-semibold" />
+          <NumberInput value={amount} onChange={setAmount} prefix={currencySymbol()} ariaLabel="Amount" placeholder="0.00" className="[&_input]:!text-2xl [&_input]:!min-h-14 [&_input]:font-semibold" />
         </div>
         <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {(type === 'expense' ? EXPENSE_CATS : INCOME_CATS).map((c) => (
@@ -100,7 +101,7 @@ export function QuickLogModal({ open, onClose }: { open: boolean; onClose: () =>
             <Field label="Pay from bucket">
               <select className="input" value={bucketId} onChange={(e) => setBucketId(e.target.value)}>
                 {state.buckets.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name} ({fmtUsd(b.balance)})</option>
+                  <option key={b.id} value={b.id}>{b.name} ({fmtMoney(b.balance)})</option>
                 ))}
               </select>
             </Field>
@@ -134,7 +135,7 @@ export function QuickLogModal({ open, onClose }: { open: boolean; onClose: () =>
                 return (
                   <li key={p.bucketId + p.reason} className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: seriesColor(b.colorSlot) }} />{b.name}<span className="text-xs text-ink-3">{p.reason === 'fixed' ? 'fixed' : `${b.percent}%`}</span></span>
-                    <span className="tabular font-medium">{fmtUsd(p.amount)}</span>
+                    <span className="tabular font-medium">{fmtMoney(p.amount)}</span>
                   </li>
                 );
               })}

@@ -1,3 +1,4 @@
+import { fmtMoney, fmtUsd } from './currency';
 import type {
   AllocationSplit,
   BalanceSheet,
@@ -359,14 +360,14 @@ export function simulatePurchase(
   } else if (dipIntoReserves <= 0) {
     verdict = 'yellow';
     headline = 'Tight — delays other goals';
-    detail = `You would need to pull ${fmtUsd(dipIntoGoals)} out of goal/investment buckets.`;
+    detail = `You would need to pull ${fmtMoney(dipIntoGoals)} out of goal/investment buckets.`;
   } else {
     verdict = 'red';
     headline = 'Not safe — dips into bills / emergency reserves';
     detail =
       liquidAfter < obligations
-        ? `After buying you'd have ${fmtUsd(liquidAfter)} but owe ${fmtUsd(obligations)} in bills & minimums this month.`
-        : `This would use ${fmtUsd(dipIntoReserves)} of your emergency fund.`;
+        ? `After buying you'd have ${fmtMoney(liquidAfter)} but owe ${fmtMoney(obligations)} in bills & minimums this month.`
+        : `This would use ${fmtMoney(dipIntoReserves)} of your emergency fund.`;
   }
 
   const flexibleAfter = clamp0(flexible - amount);
@@ -399,7 +400,11 @@ export function holdingValue(h: Holding, prices: Record<string, number>): { pric
   return { price, value: price * h.quantity, live: !!(p && p > 0) };
 }
 
-export function buildBalanceSheet(state: FinanceState, prices: Record<string, number>, today = new Date()): BalanceSheet {
+/**
+ * @param usdToHome units of home currency per 1 USD — market prices are USD and are
+ *                  converted so the whole statement is in the home currency.
+ */
+export function buildBalanceSheet(state: FinanceState, prices: Record<string, number>, today = new Date(), usdToHome = 1): BalanceSheet {
   const sum = (lines: BalanceSheetLine[]) => round2(lines.reduce((s, l) => s + l.amount, 0));
 
   const cash: BalanceSheetLine[] = state.accounts.map((a) => ({
@@ -415,8 +420,8 @@ export function buildBalanceSheet(state: FinanceState, prices: Record<string, nu
       id: h.id,
       label: `${h.symbol} · ${h.name}`,
       group: h.assetType,
-      amount: round2(v.value),
-      note: v.live ? `${h.quantity} @ ${fmtUsd(v.price)}` : `${h.quantity} @ cost (no live price)`,
+      amount: round2(v.value * usdToHome),
+      note: `${h.quantity} @ ${fmtUsd(v.price)}${v.live ? '' : ' (cost — no live price)'}`,
     };
   });
   const physical: BalanceSheetLine[] = state.physicalAssets.map((p) => ({ id: p.id, label: p.name, group: p.category, amount: p.value }));
@@ -460,18 +465,7 @@ export function buildBalanceSheet(state: FinanceState, prices: Record<string, nu
 
 // ── Formatting ──────────────────────────────────────────────────────────────
 
-export function fmtUsd(n: number, opts: { cents?: boolean; compact?: boolean; sign?: boolean } = {}): string {
-  if (!Number.isFinite(n)) return '—';
-  const { cents = Math.abs(n) < 1000, compact = false, sign = false } = opts;
-  const s = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    notation: compact ? 'compact' : 'standard',
-    minimumFractionDigits: compact ? 0 : cents ? 2 : 0,
-    maximumFractionDigits: compact ? 1 : cents ? 2 : 0,
-  }).format(n);
-  return sign && n > 0 ? `+${s}` : s;
-}
+export { fmtMoney, fmtUsd } from './currency';
 
 export function fmtNum(n: number | null | undefined, digits = 2): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—';

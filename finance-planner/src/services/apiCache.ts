@@ -19,6 +19,8 @@ export const TTL = {
   fundamentals: 6 * HOUR,
   /** FRED observations */
   macro: 24 * HOUR,
+  /** Exchange rates (published daily) */
+  fx: 12 * HOUR,
 } as const;
 
 // In-memory mirror so hot reads don't hit JSON.parse every render.
@@ -130,6 +132,8 @@ const limiters: Record<Provider, Limiter> = {
   // Finnhub free tier: 60/min — keep headroom.
   finnhub: { perMinute: 50, calls: [], cooldownUntil: 0 },
   fred: { perMinute: 60, calls: [], cooldownUntil: 0 },
+  // open.er-api.com updates once a day; a few calls per session is plenty.
+  exchangerate: { perMinute: 10, calls: [], cooldownUntil: 0 },
 };
 
 export class RateLimitError extends Error {

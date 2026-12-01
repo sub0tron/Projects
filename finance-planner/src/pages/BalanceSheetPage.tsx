@@ -7,15 +7,16 @@ import { useFinance } from '../store/FinanceContext';
 import { useMarket } from '../store/MarketContext';
 import { useBalanceSheet } from '../store/derived';
 import { payLiability, remove, upsert } from '../store/actions';
-import { fmtDate, fmtUsd, uid } from '../utils/finance';
+import { fmtDate, fmtMoney, uid } from '../utils/finance';
 import type { BalanceSheetLine, Liability, LiabilityKind, PhysicalAsset, PhysicalAssetCategory } from '../types';
+import { currencySymbol } from '../utils/currency';
 
 function Section({ title, lines, total, onDelete, onEdit }: { title: string; lines: BalanceSheetLine[]; total: number; onDelete?: (id: string) => void; onEdit?: (id: string) => void }) {
   return (
     <div>
       <div className="flex items-center justify-between py-1.5 text-xs font-semibold tracking-wide text-ink-3 uppercase">
         <span>{title}</span>
-        <span className="tabular">{fmtUsd(total)}</span>
+        <span className="tabular">{fmtMoney(total)}</span>
       </div>
       <ul className="divide-y divide-border">
         {lines.length === 0 && <li className="py-2 text-sm text-ink-3">None</li>}
@@ -26,7 +27,7 @@ function Section({ title, lines, total, onDelete, onEdit }: { title: string; lin
               {l.note && <div className="truncate text-xs text-ink-3">{l.note}</div>}
             </button>
             <div className="flex items-center gap-1">
-              <span className="tabular text-sm">{fmtUsd(l.amount)}</span>
+              <span className="tabular text-sm">{fmtMoney(l.amount)}</span>
               {onDelete && (
                 <button type="button" className="btn btn-ghost !min-h-7 !border-0 !px-1.5 opacity-60 hover:opacity-100" aria-label={`Remove ${l.label}`} onClick={() => confirm(`Remove ${l.label}?`) && onDelete(l.id)}>
                   <Trash2 className="h-3.5 w-3.5" />
@@ -53,7 +54,7 @@ export function BalanceSheetPage() {
   const liveStatus = lookup ? (Object.values(lookup.statuses).includes('sample') ? 'sample' : 'live') : 'sample';
 
   const assetsCol = (
-    <Card title="Assets" subtitle="What you own" action={<span className="tabular text-lg font-semibold">{fmtUsd(bs.assets.total)}</span>}>
+    <Card title="Assets" subtitle="What you own" action={<span className="tabular text-lg font-semibold">{fmtMoney(bs.assets.total)}</span>}>
       <div className="space-y-3">
         <Section title="Cash & equivalents" lines={bs.assets.cash} total={bs.assets.totalCash} />
         <Section title="Investments (marked to market)" lines={bs.assets.investments} total={bs.assets.totalInvestments} />
@@ -72,7 +73,7 @@ export function BalanceSheetPage() {
   );
 
   const liabCol = (
-    <Card title="Liabilities" subtitle="What you owe" action={<span className="tabular text-lg font-semibold">{fmtUsd(bs.liabilities.total)}</span>}>
+    <Card title="Liabilities" subtitle="What you owe" action={<span className="tabular text-lg font-semibold">{fmtMoney(bs.liabilities.total)}</span>}>
       <div className="space-y-3">
         <Section
           title="Current (due ≤ 1 month)"
@@ -112,11 +113,11 @@ export function BalanceSheetPage() {
     <div className="space-y-4 md:space-y-5">
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <Stat label="Owner’s equity (net worth)" value={fmtUsd(bs.equity.netWorth)} sub={`Assets ${fmtUsd(bs.assets.total)} − Liabilities ${fmtUsd(bs.liabilities.total)}`} big tone={bs.equity.netWorth < 0 ? 'bad' : undefined} />
+          <Stat label="Owner’s equity (net worth)" value={fmtMoney(bs.equity.netWorth)} sub={`Assets ${fmtMoney(bs.assets.total)} − Liabilities ${fmtMoney(bs.liabilities.total)}`} big tone={bs.equity.netWorth < 0 ? 'bad' : undefined} />
           <DataBadge status={liveStatus} fetchedAt={lookup?.fetchedAt ?? null} />
         </div>
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-3">
-          <Stat label="Working capital" value={fmtUsd(bs.equity.workingCapital)} sub="Cash − current liabilities" tone={bs.equity.workingCapital < 0 ? 'bad' : undefined} />
+          <Stat label="Working capital" value={fmtMoney(bs.equity.workingCapital)} sub="Cash − current liabilities" tone={bs.equity.workingCapital < 0 ? 'bad' : undefined} />
           <Stat label="Current ratio" value={bs.equity.currentRatio === null ? '—' : `${bs.equity.currentRatio.toFixed(2)}x`} sub="> 1.5x is healthy" tone={bs.equity.currentRatio !== null && bs.equity.currentRatio < 1 ? 'bad' : undefined} />
           <Stat label="Debt-to-assets" value={bs.equity.debtToAssets === null ? '—' : `${(bs.equity.debtToAssets * 100).toFixed(1)}%`} sub="< 40% is healthy" tone={bs.equity.debtToAssets !== null && bs.equity.debtToAssets > 0.5 ? 'warn' : undefined} />
         </div>
@@ -143,12 +144,12 @@ export function BalanceSheetPage() {
                 </defs>
                 <CartesianGrid stroke="var(--border)" strokeDasharray="0" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { month: 'short', year: '2-digit' })} stroke="var(--ink-3)" fontSize={11} tickLine={false} axisLine={false} minTickGap={24} />
-                <YAxis tickFormatter={(v) => fmtUsd(v, { compact: true })} stroke="var(--ink-3)" fontSize={11} tickLine={false} axisLine={false} width={56} />
+                <YAxis tickFormatter={(v) => fmtMoney(v, { compact: true })} stroke="var(--ink-3)" fontSize={11} tickLine={false} axisLine={false} width={56} />
                 <Tooltip
                   cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }}
                   contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--ink)', fontSize: 12 }}
                   labelFormatter={(d) => fmtDate(String(d))}
-                  formatter={(v, name) => [fmtUsd(Number(v)), name === 'netWorth' ? 'Net worth' : String(name)]}
+                  formatter={(v, name) => [fmtMoney(Number(v)), name === 'netWorth' ? 'Net worth' : String(name)]}
                 />
                 <Area type="monotone" dataKey="netWorth" stroke="var(--s1)" strokeWidth={2} fill="url(#nw)" activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} />
               </AreaChart>
@@ -161,7 +162,7 @@ export function BalanceSheetPage() {
               <thead className="text-xs text-ink-3"><tr><th className="py-1 text-left">Date</th><th className="text-right">Assets</th><th className="text-right">Liabilities</th><th className="text-right">Net worth</th></tr></thead>
               <tbody className="tabular divide-y divide-border">
                 {[...history].reverse().map((h) => (
-                  <tr key={h.date}><td className="py-1">{fmtDate(h.date)}</td><td className="text-right">{fmtUsd(h.assets)}</td><td className="text-right">{fmtUsd(h.liabilities)}</td><td className="text-right font-medium">{fmtUsd(h.netWorth)}</td></tr>
+                  <tr key={h.date}><td className="py-1">{fmtDate(h.date)}</td><td className="text-right">{fmtMoney(h.assets)}</td><td className="text-right">{fmtMoney(h.liabilities)}</td><td className="text-right font-medium">{fmtMoney(h.netWorth)}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -175,10 +176,10 @@ export function BalanceSheetPage() {
         open={!!payOpen}
         onClose={() => setPayOpen(null)}
         title={`Pay ${payOpen?.name ?? ''}`}
-        footer={<button type="button" className="btn btn-primary w-full" disabled={!payAmt || payAmt <= 0} onClick={() => { dispatch((s) => payLiability(s, payOpen!.id, payAmt!)); setPayOpen(null); }}>Pay {payAmt ? fmtUsd(payAmt) : ''}</button>}
+        footer={<button type="button" className="btn btn-primary w-full" disabled={!payAmt || payAmt <= 0} onClick={() => { dispatch((s) => payLiability(s, payOpen!.id, payAmt!)); setPayOpen(null); }}>Pay {payAmt ? fmtMoney(payAmt) : ''}</button>}
       >
-        <Field label="Amount" hint={`Balance ${fmtUsd(payOpen?.balance ?? 0)} · paid from your primary account & Fixed Bills bucket`}>
-          <NumberInput prefix="$" value={payAmt} onChange={setPayAmt} />
+        <Field label="Amount" hint={`Balance ${fmtMoney(payOpen?.balance ?? 0)} · paid from your primary account & Fixed Bills bucket`}>
+          <NumberInput prefix={currencySymbol()} value={payAmt} onChange={setPayAmt} />
         </Field>
       </Modal>
     </div>
@@ -199,7 +200,7 @@ function AssetModal({ item, onClose, onSave }: { item: PhysicalAsset | null; onC
               <option value="vehicle">Vehicle</option><option value="real-estate">Real estate</option><option value="electronics">Electronics</option><option value="collectible">Collectible</option><option value="other">Other</option>
             </select>
           </Field>
-          <Field label="Current market value"><NumberInput prefix="$" value={a.value} onChange={(v) => setA({ ...a, value: v ?? 0 })} /></Field>
+          <Field label="Current market value"><NumberInput prefix={currencySymbol()} value={a.value} onChange={(v) => setA({ ...a, value: v ?? 0 })} /></Field>
         </div>
       </div>
     </Modal>
@@ -220,9 +221,9 @@ function LiabilityModal({ item, onClose, onSave }: { item: Liability | null; onC
             {kinds.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
         </Field>
-        <Field label="Balance owed"><NumberInput prefix="$" value={l.balance} onChange={(v) => setL({ ...l, balance: v ?? 0 })} /></Field>
+        <Field label="Balance owed"><NumberInput prefix={currencySymbol()} value={l.balance} onChange={(v) => setL({ ...l, balance: v ?? 0 })} /></Field>
         <Field label="APR"><NumberInput suffix="%" value={l.apr ?? null} onChange={(v) => setL({ ...l, apr: v ?? undefined })} /></Field>
-        <Field label="Min. payment"><NumberInput prefix="$" value={l.minPayment ?? null} onChange={(v) => setL({ ...l, minPayment: v ?? undefined })} /></Field>
+        <Field label="Min. payment"><NumberInput prefix={currencySymbol()} value={l.minPayment ?? null} onChange={(v) => setL({ ...l, minPayment: v ?? undefined })} /></Field>
         <Field label="Due day of month" className={cx('col-span-2')}><NumberInput value={l.dueDay ?? null} onChange={(v) => setL({ ...l, dueDay: v ? Math.min(31, Math.max(1, Math.round(v))) : undefined })} /></Field>
       </div>
     </Modal>

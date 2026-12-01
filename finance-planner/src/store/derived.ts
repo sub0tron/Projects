@@ -11,8 +11,8 @@ export function useSafeToSpend() {
 
 export function useBalanceSheet() {
   const { state } = useFinance();
-  const { lookup } = useMarket();
-  return useMemo(() => buildBalanceSheet(state, lookup?.prices ?? {}), [state, lookup]);
+  const { lookup, usdToHome } = useMarket();
+  return useMemo(() => buildBalanceSheet(state, lookup?.prices ?? {}, new Date(), usdToHome), [state, lookup, usdToHome]);
 }
 
 /** Record today's net-worth snapshot once live prices have loaded. */

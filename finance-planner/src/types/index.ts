@@ -267,7 +267,10 @@ export interface ApiKeys {
 export interface Settings {
   theme: Theme;
   riskTolerance: RiskTolerance;
-  currency: 'USD';
+  /** Home currency (ISO 4217) for all personal amounts. Market data stays in USD. */
+  currency: string;
+  /** Manual exchange rate: units of home currency per 1 USD. Overrides the live rate. */
+  fxRateOverride?: number | null;
   /** Expected monthly take-home income (used for surplus projections). */
   monthlyIncome: number;
   /** Monthly essential spend (groceries, gas…) beyond fixed bills. */
@@ -292,7 +295,7 @@ export interface FinanceState {
 
 // ── Market data ─────────────────────────────────────────────────────────────
 
-export type Provider = 'coingecko' | 'finnhub' | 'fred';
+export type Provider = 'coingecko' | 'finnhub' | 'fred' | 'exchangerate';
 export type DataStatus = 'live' | 'cached' | 'stale' | 'sample';
 
 export interface CachedApiResponse<T> {

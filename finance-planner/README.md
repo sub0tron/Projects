@@ -42,6 +42,7 @@ The app shell is precached by the service worker, so it opens offline. Market AP
 | **Market Research** | Rules-based idea cards for Stocks/ETFs, Crypto and Futures. Each card shows cited metrics, a 3-part thesis (bull case / risks / sizing), Finnhub headlines and FRED macro data |
 | **Futures Calculator** | Position size, R:R, notional, effective leverage, margin buffer, estimated liquidation price, price ladder, safety guardrails |
 | **Cash & CSV** | CSV statement import (signed amount or debit/credit columns, running balance, duplicate detection) and a full transaction list. Deleting a transaction reverses its bucket and goal effects |
+| **Currency** | Settings → Currency: pick a home currency (USD, AWG Aruban florin, XCG, EUR, GBP, CAD, MXN, COP, DOP, BRL, JPY, CHF, AUD, INR). You can convert all existing amounts or only change the symbol. Market prices stay in USD and are converted at the daily rate from ExchangeRate-API, at the official peg (AWG/XCG 1.79) when offline, or at your own manual rate |
 | **Backup** | JSON export / import to move data between devices; reset to the sample profile or start empty |
 
 ## Data sources (free tiers only)

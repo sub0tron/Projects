@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { FinanceState, Theme } from '../types';
 import { createSampleState } from '../data/sampleFinance';
 import { localStorageAdapter, type StorageAdapter } from '../services/storage';
+import { setHomeCurrency } from '../utils/currency';
 
 type Recipe = (s: FinanceState) => FinanceState;
 
@@ -19,6 +20,8 @@ export function FinanceProvider({ children, adapter = localStorageAdapter }: { c
   const loaded = useRef(adapter.load());
   const [state, setState] = useState<FinanceState>(() => loaded.current ?? createSampleState());
   const [isSample, setIsSample] = useState(!loaded.current);
+  // Formatters read the home currency from module scope; keep it in sync before children render.
+  setHomeCurrency(state.settings.currency);
 
   // Debounced persistence.
   useEffect(() => {

@@ -6,7 +6,7 @@ import { SetBalanceModal } from '../components/dashboard/SetBalanceModal';
 import { useFinance } from '../store/FinanceContext';
 import { importCsvTransactions } from '../store/actions';
 import { csvProvider, type SyncResult } from '../services/bankAdapter';
-import { fmtDate, fmtUsd, liquidCash, monthKey } from '../utils/finance';
+import { fmtDate, fmtMoney, liquidCash, monthKey } from '../utils/finance';
 
 const SAMPLE_CSV = `Date,Description,Amount,Balance
 2026-11-28,PAYROLL ACME CORP,2650.00,7420.10
@@ -67,13 +67,13 @@ export function TransactionsPage() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="card p-4">
           <div className="flex items-start justify-between">
-            <Stat label="Liquid cash" value={fmtUsd(liquidCash(state))} />
+            <Stat label="Liquid cash" value={fmtMoney(liquidCash(state))} />
             <button type="button" className="btn btn-ghost !min-h-8 !px-2" onClick={() => setBalOpen(true)} aria-label="Edit balances"><Pencil className="h-3.5 w-3.5" /></button>
           </div>
         </div>
-        <div className="card p-4"><Stat label="Income this month" value={fmtUsd(income)} tone="good" /></div>
-        <div className="card p-4"><Stat label="Spent this month" value={fmtUsd(spend)} /></div>
-        <div className="card p-4"><Stat label="Net this month" value={fmtUsd(income - spend, { sign: true })} tone={income - spend >= 0 ? 'good' : 'bad'} /></div>
+        <div className="card p-4"><Stat label="Income this month" value={fmtMoney(income)} tone="good" /></div>
+        <div className="card p-4"><Stat label="Spent this month" value={fmtMoney(spend)} /></div>
+        <div className="card p-4"><Stat label="Net this month" value={fmtMoney(income - spend, { sign: true })} tone={income - spend >= 0 ? 'good' : 'bad'} /></div>
       </div>
 
       <div className="grid gap-4 md:gap-5 lg:grid-cols-3">
@@ -89,7 +89,7 @@ export function TransactionsPage() {
                       <div className="text-xs text-ink-3">{a.kind} · {a.source}{a.lastSyncedAt ? ` · ${fmtDate(a.lastSyncedAt.slice(0, 10))}` : ''}</div>
                     </div>
                   </div>
-                  <span className="tabular text-sm font-semibold">{fmtUsd(a.balance)}</span>
+                  <span className="tabular text-sm font-semibold">{fmtMoney(a.balance)}</span>
                 </li>
               ))}
             </ul>
@@ -143,7 +143,7 @@ export function TransactionsPage() {
                   {state.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </Field>
-              <Field label="Balance update" hint={parsed.endingBalance !== undefined ? `CSV ending balance: ${fmtUsd(parsed.endingBalance)}` : 'No balance column found'}>
+              <Field label="Balance update" hint={parsed.endingBalance !== undefined ? `CSV ending balance: ${fmtMoney(parsed.endingBalance)}` : 'No balance column found'}>
                 <select className="input" value={useEnding && parsed.endingBalance !== undefined ? 'ending' : 'delta'} onChange={(e) => setUseEnding(e.target.value === 'ending')} disabled={parsed.endingBalance === undefined}>
                   <option value="ending">Set to CSV ending balance</option>
                   <option value="delta">Apply transactions to balance</option>
@@ -173,7 +173,7 @@ export function TransactionsPage() {
                       <td className="px-2 py-1.5 whitespace-nowrap">{t.date}</td>
                       <td className="max-w-[12rem] truncate px-2 py-1.5">{t.description}</td>
                       <td className="px-2 py-1.5 text-ink-3">{t.category}</td>
-                      <td className={`tabular px-2 py-1.5 text-right ${t.type === 'income' ? 'text-good' : ''}`}>{t.type === 'income' ? '+' : '−'}{fmtUsd(t.amount)}</td>
+                      <td className={`tabular px-2 py-1.5 text-right ${t.type === 'income' ? 'text-good' : ''}`}>{t.type === 'income' ? '+' : '−'}{fmtMoney(t.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

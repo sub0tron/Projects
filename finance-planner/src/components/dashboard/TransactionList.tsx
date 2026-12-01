@@ -2,7 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, Trash2 } from 'lucide-react';
 import type { Transaction } from '../../types';
 import { useFinance } from '../../store/FinanceContext';
 import { deleteTransaction } from '../../store/actions';
-import { fmtDate, fmtUsd } from '../../utils/finance';
+import { fmtDate, fmtMoney } from '../../utils/finance';
 import { cx } from '../ui/primitives';
 
 export function TransactionList({ items, showDelete = false }: { items: Transaction[]; showDelete?: boolean }) {
@@ -25,7 +25,7 @@ export function TransactionList({ items, showDelete = false }: { items: Transact
             </div>
           </div>
           <span className={cx('tabular text-sm font-semibold', t.type === 'income' ? 'text-good' : 'text-ink')}>
-            {t.type === 'income' ? '+' : '−'}{fmtUsd(t.amount)}
+            {t.type === 'income' ? '+' : '−'}{fmtMoney(t.amount)}
           </span>
           {showDelete && (
             <button type="button" className="btn btn-ghost !min-h-8 !px-1.5" aria-label={`Delete ${t.description}`} onClick={() => confirm('Delete this transaction and reverse its effects?') && dispatch((s) => deleteTransaction(s, t.id))}>

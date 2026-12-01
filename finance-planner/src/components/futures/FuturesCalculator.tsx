@@ -22,7 +22,8 @@ function defaultLevels(entry: number, dir: Direction, tick: number) {
   };
 }
 
-export function FuturesCalculator({ investBalance, preset }: { investBalance: number; preset: CalcPreset | null }) {
+/** `investBalance` is in USD (futures are USD contracts); `homeBalanceLabel` shows the bucket in the home currency. */
+export function FuturesCalculator({ investBalance, preset, homeBalanceLabel }: { investBalance: number; preset: CalcPreset | null; homeBalanceLabel?: string }) {
   const [spec, setSpec] = useState<FuturesContractSpec>(FUTURES_SPECS[0]);
   const bucketCap = Math.max(0, Math.round(investBalance));
   const [capital, setCapital] = useState<number>(bucketCap > 0 ? bucketCap : 2000);
@@ -101,7 +102,7 @@ export function FuturesCalculator({ investBalance, preset }: { investBalance: nu
   return (
     <Card
       title={<span className="inline-flex items-center gap-2"><Calculator className="h-4 w-4 text-accent" />Futures Position Size & Liquidation Calculator</span>}
-      subtitle="Micro-first defaults · margins are broker-dependent — edit to match yours"
+      subtitle="All amounts in USD · micro-first defaults · margins are broker-dependent — edit to match yours"
     >
       <div className="grid gap-5 xl:grid-cols-5">
         {/* ── Inputs ── */}
@@ -147,7 +148,7 @@ export function FuturesCalculator({ investBalance, preset }: { investBalance: nu
             }
             hint={
               <span className="flex flex-wrap justify-between gap-1">
-                <span>Investments bucket: {fmtUsd(investBalance)}</span>
+                <span>Investments bucket: {homeBalanceLabel ? `${homeBalanceLabel} ≈ ${fmtUsd(investBalance)}` : fmtUsd(investBalance)}</span>
                 {capital > bucketCap && <span className="text-warn">Exceeds bucket balance</span>}
                 {bucketCap > 0 && capital !== bucketCap && <button type="button" className="font-semibold text-accent" onClick={() => setCapital(bucketCap)}>Use full bucket</button>}
               </span>

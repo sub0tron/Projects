@@ -7,7 +7,8 @@ import { Citations } from '../components/ui/Citations';
 import { useFinance } from '../store/FinanceContext';
 import { useMarket } from '../store/MarketContext';
 import { buyHolding, remove } from '../store/actions';
-import { bucketByRole, fmtNum, fmtPct, fmtUsd, holdingValue } from '../utils/finance';
+import { bucketByRole, fmtMoney, fmtNum, fmtPct, fmtUsd, holdingValue } from '../utils/finance';
+import { getHomeCurrency } from '../utils/currency';
 import type { AssetType, DataStatus, Holding } from '../types';
 
 const TYPE_SLOT: Record<AssetType, number> = { etf: 0, stock: 1, crypto: 2 };
@@ -20,7 +21,9 @@ export const COIN_IDS: Record<string, string> = {
 
 export function InvestmentsPage() {
   const { state, dispatch } = useFinance();
-  const { lookup, loading } = useMarket();
+  const { lookup, loading, usdToHome } = useMarket();
+  const home = getHomeCurrency();
+  const usdTag = home === 'USD' ? '' : ' (USD)';
   const [addOpen, setAddOpen] = useState(false);
   const prices = lookup?.prices ?? {};
 
@@ -28,11 +31,12 @@ export function InvestmentsPage() {
     () =>
       state.holdings.map((h) => {
         const key = h.assetType === 'crypto' ? h.coinGeckoId ?? h.symbol.toLowerCase() : h.symbol.toUpperCase();
-        const v = holdingValue(h, prices);
-        const cost = h.quantity * h.avgPrice;
-        return { h, key, ...v, cost, pl: v.value - cost, plPct: cost > 0 ? ((v.value - cost) / cost) * 100 : 0, change: lookup?.change24h[key] ?? null, status: (lookup?.statuses[key] ?? 'sample') as DataStatus };
+        const v = holdingValue(h, prices); // USD
+        const cost = h.quantity * h.avgPrice * usdToHome;
+        const valueHome = v.value * usdToHome;
+        return { h, key, price: v.price, live: v.live, value: valueHome, cost, pl: valueHome - cost, plPct: cost > 0 ? ((valueHome - cost) / cost) * 100 : 0, change: lookup?.change24h[key] ?? null, status: (lookup?.statuses[key] ?? 'sample') as DataStatus };
       }),
-    [state.holdings, prices, lookup],
+    [state.holdings, prices, lookup, usdToHome],
   );
   const invested = rows.reduce((s, r) => s + r.cost, 0);
   const value = rows.reduce((s, r) => s + r.value, 0);
@@ -50,10 +54,10 @@ export function InvestmentsPage() {
         <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}><Plus className="h-4 w-4" />Add / buy holding</button>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="card p-4"><Stat label="Current value" value={fmtUsd(value)} /></div>
-        <div className="card p-4"><Stat label="Total invested" value={fmtUsd(invested)} /></div>
-        <div className="card p-4"><Stat label="Unrealized P/L" value={fmtUsd(pl, { sign: true })} sub={fmtPct(invested ? (pl / invested) * 100 : 0, 2, true)} tone={pl >= 0 ? 'good' : 'bad'} /></div>
-        <div className="card p-4"><Stat label="Investments bucket" value={fmtUsd(invBucket?.balance ?? 0)} sub="Cash ready to deploy" /></div>
+        <div className="card p-4"><Stat label="Current value" value={fmtMoney(value)} /></div>
+        <div className="card p-4"><Stat label="Total invested" value={fmtMoney(invested)} /></div>
+        <div className="card p-4"><Stat label="Unrealized P/L" value={fmtMoney(pl, { sign: true })} sub={fmtPct(invested ? (pl / invested) * 100 : 0, 2, true)} tone={pl >= 0 ? 'good' : 'bad'} /></div>
+        <div className="card p-4"><Stat label="Investments bucket" value={fmtMoney(invBucket?.balance ?? 0)} sub="Cash ready to deploy" /></div>
       </div>
 
       <div className="grid gap-4 md:gap-5 lg:grid-cols-3">
@@ -68,19 +72,19 @@ export function InvestmentsPage() {
                     <Pie data={byType} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="92%" paddingAngle={2} stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}>
                       {byType.map((d) => <Cell key={d.type} fill={seriesColor(TYPE_SLOT[d.type])} />)}
                     </Pie>
-                    <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--ink)', fontSize: 12 }} formatter={(v) => [`${fmtUsd(Number(v))} · ${((Number(v) / value) * 100).toFixed(1)}%`, '']} />
+                    <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, color: 'var(--ink)', fontSize: 12 }} formatter={(v) => [`${fmtMoney(Number(v))} · ${((Number(v) / value) * 100).toFixed(1)}%`, '']} />
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-xs text-ink-3">Total</span>
-                  <span className="tabular text-lg font-bold">{fmtUsd(value, { compact: true })}</span>
+                  <span className="tabular text-lg font-bold">{fmtMoney(value, { compact: true })}</span>
                 </div>
               </div>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {byType.map((d) => (
                   <li key={d.type} className="flex items-center justify-between">
                     <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: seriesColor(TYPE_SLOT[d.type]) }} />{d.name}</span>
-                    <span className="tabular text-ink-2">{fmtUsd(d.value)} · {((d.value / value) * 100).toFixed(1)}%</span>
+                    <span className="tabular text-ink-2">{fmtMoney(d.value)} · {((d.value / value) * 100).toFixed(1)}%</span>
                   </li>
                 ))}
               </ul>
@@ -100,8 +104,8 @@ export function InvestmentsPage() {
                     <tr className="border-b border-border">
                       <th className="py-2 text-left font-medium">Asset</th>
                       <th className="text-right font-medium">Qty</th>
-                      <th className="text-right font-medium">Avg cost</th>
-                      <th className="text-right font-medium">Price</th>
+                      <th className="text-right font-medium">Avg cost{usdTag}</th>
+                      <th className="text-right font-medium">Price{usdTag}</th>
                       <th className="text-right font-medium">24h</th>
                       <th className="text-right font-medium">Value</th>
                       <th className="text-right font-medium">P/L</th>
@@ -121,8 +125,8 @@ export function InvestmentsPage() {
                         <td className="text-right">{fmtUsd(r.h.avgPrice, { cents: true })}</td>
                         <td className="text-right">{fmtUsd(r.price, { cents: true })}{!r.live && <span className="ml-1 text-[10px] text-ink-3">cost</span>}</td>
                         <td className="text-right"><Delta value={r.change} /></td>
-                        <td className="text-right font-medium">{fmtUsd(r.value)}</td>
-                        <td className={cx('text-right', r.pl >= 0 ? 'text-good' : 'text-bad')}>{fmtUsd(r.pl, { sign: true })}<div className="text-xs">{fmtPct(r.plPct, 1, true)}</div></td>
+                        <td className="text-right font-medium">{fmtMoney(r.value)}</td>
+                        <td className={cx('text-right', r.pl >= 0 ? 'text-good' : 'text-bad')}>{fmtMoney(r.pl, { sign: true })}<div className="text-xs">{fmtPct(r.plPct, 1, true)}</div></td>
                         <td className="text-right"><DeleteBtn h={r.h} onDelete={() => dispatch((s) => remove(s, 'holdings', r.h.id))} /></td>
                       </tr>
                     ))}
@@ -139,8 +143,8 @@ export function InvestmentsPage() {
                         <div><div className="font-semibold">{r.h.symbol}</div><div className="text-xs text-ink-3">{fmtNum(r.h.quantity, r.h.quantity % 1 ? 4 : 0)} @ {fmtUsd(r.h.avgPrice, { cents: true })}</div></div>
                       </div>
                       <div className="text-right">
-                        <div className="tabular font-semibold">{fmtUsd(r.value)}</div>
-                        <div className={cx('tabular text-xs', r.pl >= 0 ? 'text-good' : 'text-bad')}>{fmtUsd(r.pl, { sign: true })} ({fmtPct(r.plPct, 1, true)})</div>
+                        <div className="tabular font-semibold">{fmtMoney(r.value)}</div>
+                        <div className={cx('tabular text-xs', r.pl >= 0 ? 'text-good' : 'text-bad')}>{fmtMoney(r.pl, { sign: true })} ({fmtPct(r.plPct, 1, true)})</div>
                       </div>
                     </div>
                     <div className="mt-2 flex items-center justify-between text-xs">
@@ -152,10 +156,11 @@ export function InvestmentsPage() {
               </ul>
             </>
           )}
+          {home !== 'USD' && <p className="mt-3 text-xs text-ink-3">Prices are in USD. Value and P/L are shown in {home} at 1 USD = {usdToHome.toFixed(4)} {home}.</p>}
           {lookup && <Citations className="mt-3" citations={lookup.citations} />}
         </Card>
       </div>
-      <AddHoldingModal open={addOpen} onClose={() => setAddOpen(false)} onSave={(h, fund) => dispatch((s) => buyHolding(s, h, { fundFromBucket: fund }))} bucketBalance={invBucket?.balance ?? 0} />
+      <AddHoldingModal open={addOpen} onClose={() => setAddOpen(false)} onSave={(h, fund) => dispatch((s) => buyHolding(s, h, { fundFromBucket: fund, usdToHome }))} bucketBalance={invBucket?.balance ?? 0} usdToHome={usdToHome} />
     </div>
   );
 }
@@ -168,7 +173,7 @@ function DeleteBtn({ h, onDelete }: { h: Holding; onDelete: () => void }) {
   );
 }
 
-function AddHoldingModal({ open, onClose, onSave, bucketBalance }: { open: boolean; onClose: () => void; onSave: (h: Omit<Holding, 'id'>, fund: boolean) => void; bucketBalance: number }) {
+function AddHoldingModal({ open, onClose, onSave, bucketBalance, usdToHome }: { open: boolean; onClose: () => void; onSave: (h: Omit<Holding, 'id'>, fund: boolean) => void; bucketBalance: number; usdToHome: number }) {
   const [type, setType] = useState<AssetType>('etf');
   const [symbol, setSymbol] = useState('');
   const [coinId, setCoinId] = useState('');
@@ -177,7 +182,9 @@ function AddHoldingModal({ open, onClose, onSave, bucketBalance }: { open: boole
   const [price, setPrice] = useState<number | null>(null);
   const [fund, setFund] = useState(true);
   const resolvedCoin = coinId.trim() || COIN_IDS[symbol.trim().toUpperCase()] || symbol.trim().toLowerCase();
-  const cost = (qty ?? 0) * (price ?? 0);
+  const cost = (qty ?? 0) * (price ?? 0); // USD
+  const costHome = cost * usdToHome;
+  const showHome = getHomeCurrency() !== 'USD';
   const valid = symbol.trim() && qty && qty > 0 && price && price > 0;
   return (
     <Modal
@@ -195,7 +202,7 @@ function AddHoldingModal({ open, onClose, onSave, bucketBalance }: { open: boole
             onClose();
           }}
         >
-          Save {cost > 0 ? `· ${fmtUsd(cost)}` : ''}
+          Save {cost > 0 ? `· ${fmtUsd(cost)}${showHome ? ` ≈ ${fmtMoney(costHome)}` : ''}` : ''}
         </button>
       }
     >
@@ -210,13 +217,13 @@ function AddHoldingModal({ open, onClose, onSave, bucketBalance }: { open: boole
             </Field>
           )}
           <Field label="Quantity"><NumberInput value={qty} onChange={setQty} /></Field>
-          <Field label="Avg buy price"><NumberInput prefix="$" value={price} onChange={setPrice} /></Field>
+          <Field label="Avg buy price (USD)"><NumberInput prefix="$" value={price} onChange={setPrice} /></Field>
         </div>
         <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3">
           <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={fund} onChange={(e) => setFund(e.target.checked)} />
           <span className="text-sm">
-            Fund from <b>Investments</b> bucket ({fmtUsd(bucketBalance)} available) — deducts cash
-            {fund && cost > bucketBalance && <span className="block text-xs text-warn">Cost exceeds bucket balance; bucket will go negative.</span>}
+            Fund from <b>Investments</b> bucket ({fmtMoney(bucketBalance)} available) — deducts cash{showHome && cost > 0 ? ` (${fmtMoney(costHome)})` : ''}
+            {fund && costHome > bucketBalance && <span className="block text-xs text-warn">Cost exceeds bucket balance; bucket will go negative.</span>}
           </span>
         </label>
         <p className="text-xs text-ink-3">Leave unchecked to record an existing position you already own (no cash movement). Adding to an existing symbol averages your cost basis.</p>

@@ -73,7 +73,7 @@ export function parseMoney(raw: string): number | null {
   if (!raw) return null;
   let s = raw.trim();
   const negParen = /^\(.*\)$/.test(s);
-  s = s.replace(/[()$€£\s]/g, '').replace(/,/g, '');
+  s = s.replace(/AWG|Afl\.?|XCG|USD|EUR|ƒ/gi, '').replace(/[()$€£¥₹\s]/g, '').replace(/,/g, '');
   if (s.endsWith('-')) s = '-' + s.slice(0, -1);
   if (/CR$/i.test(s)) s = s.replace(/CR$/i, '');
   if (/DR$/i.test(s)) s = '-' + s.replace(/DR$/i, '');

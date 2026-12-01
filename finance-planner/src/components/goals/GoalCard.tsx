@@ -1,6 +1,6 @@
 import { Link2, Pencil, PiggyBank } from 'lucide-react';
 import { ProgressBar, cx } from '../ui/primitives';
-import { fmtDate, fmtUsd, goalMonthlyNeeded, goalProgress, goalRemaining } from '../../utils/finance';
+import { fmtDate, fmtMoney, goalMonthlyNeeded, goalProgress, goalRemaining } from '../../utils/finance';
 import type { SavingsGoal } from '../../types';
 
 const PRIORITY_CLS = { high: 'bg-bad-bg text-bad', medium: 'bg-warn-bg text-warn', low: 'bg-surface-2 text-ink-3' };
@@ -26,13 +26,13 @@ export function GoalCard({ goal, onEdit, onContribute, onTest, funded }: { goal:
         <button type="button" className="btn btn-ghost !min-h-8 !px-2" onClick={onEdit} aria-label={`Edit ${goal.name}`}><Pencil className="h-3.5 w-3.5" /></button>
       </div>
       <div className="mt-4 flex items-baseline justify-between">
-        <span className="tabular text-2xl font-bold">{fmtUsd(goal.savedAmount)}</span>
-        <span className="tabular text-sm text-ink-3">of {fmtUsd(goal.targetAmount)}</span>
+        <span className="tabular text-2xl font-bold">{fmtMoney(goal.savedAmount)}</span>
+        <span className="tabular text-sm text-ink-3">of {fmtMoney(goal.targetAmount)}</span>
       </div>
       <ProgressBar className="mt-2" value={p} color={done ? 'var(--good)' : 'var(--accent)'} label={`${goal.name} progress`} />
       <div className="mt-2 flex justify-between text-xs text-ink-3">
         <span>{Math.round(p * 100)}%</span>
-        <span>{done ? 'Funded 🎉' : `${fmtUsd(monthly)}/mo needed`}</span>
+        <span>{done ? 'Funded 🎉' : `${fmtMoney(monthly)}/mo needed`}</span>
       </div>
       {!done && funded !== null && (
         <div className={cx('mt-2 rounded-lg px-2 py-1 text-xs font-medium', funded ? 'bg-good-bg text-good' : 'bg-warn-bg text-warn')}>

@@ -4,8 +4,9 @@ import { Card, Field, Modal, NumberInput, ProgressBar, cx, seriesColor } from '.
 import { useFinance } from '../../store/FinanceContext';
 import { useBucketStats } from '../../store/derived';
 import { moveBetweenBuckets, remove, sweepGoalsBucket, upsert } from '../../store/actions';
-import { fmtUsd, uid } from '../../utils/finance';
+import { fmtMoney, uid } from '../../utils/finance';
 import type { Bucket, BucketRole } from '../../types';
+import { currencySymbol } from '../../utils/currency';
 
 export function BucketsPanel() {
   const { state, dispatch } = useFinance();
@@ -42,7 +43,7 @@ export function BucketsPanel() {
 
       {Math.abs(unallocated) >= 0.01 && (
         <div className={cx('mt-3 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm', unallocated > 0 ? 'bg-surface-2' : 'bg-bad-bg text-bad')}>
-          <span>{unallocated > 0 ? 'Unallocated cash' : 'Buckets exceed cash by'} <b className="tabular">{fmtUsd(Math.abs(unallocated))}</b></span>
+          <span>{unallocated > 0 ? 'Unallocated cash' : 'Buckets exceed cash by'} <b className="tabular">{fmtMoney(Math.abs(unallocated))}</b></span>
           {unallocated > 0 && (
             <button type="button" className="text-sm font-semibold text-accent" onClick={() => setMoveOpen(true)}>Assign →</button>
           )}
@@ -61,16 +62,16 @@ export function BucketsPanel() {
                   <span className="truncate font-medium">{b.name}</span>
                   {b.isProtected && <Lock className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-label="Protected" />}
                 </div>
-                <span className={cx('tabular font-semibold', b.balance < 0 && 'text-bad')}>{fmtUsd(b.balance)}</span>
+                <span className={cx('tabular font-semibold', b.balance < 0 && 'text-bad')}>{fmtMoney(b.balance)}</span>
               </div>
               <div className="mt-1 flex justify-between text-xs text-ink-3">
-                <span>{b.fixedAmount ? `${fmtUsd(b.fixedAmount)} fixed / deposit` : `${b.percent}% of income`}</span>
-                {target > 0 ? <span className="tabular">{fmtUsd(s)} of {fmtUsd(target)} spent</span> : s > 0 ? <span className="tabular">{fmtUsd(s)} spent this month</span> : null}
+                <span>{b.fixedAmount ? `${fmtMoney(b.fixedAmount)} fixed / deposit` : `${b.percent}% of income`}</span>
+                {target > 0 ? <span className="tabular">{fmtMoney(s)} of {fmtMoney(target)} spent</span> : s > 0 ? <span className="tabular">{fmtMoney(s)} spent this month</span> : null}
               </div>
               {target > 0 && <ProgressBar className="mt-2" value={s / target} color={s > target ? 'var(--bad)' : seriesColor(b.colorSlot)} label={`${b.name} spent`} />}
               {b.role === 'savings-goals' && (
                 <div className="mt-2 flex items-center justify-between text-xs text-ink-3">
-                  <span>Earmarked to goals: <span className="tabular">{fmtUsd(earmarked)}</span></span>
+                  <span>Earmarked to goals: <span className="tabular">{fmtMoney(earmarked)}</span></span>
                   {b.balance - earmarked > 1 && (
                     <button type="button" className="font-semibold text-accent" onClick={() => dispatch((st) => sweepGoalsBucket(st))}>Fund goals →</button>
                   )}
@@ -122,10 +123,10 @@ function SplitRulesModal({ open, onClose }: { open: boolean; onClose: () => void
                 <NumberInput value={b.percent} suffix="%" onChange={(v) => set(b, { percent: Math.max(0, v ?? 0) })} />
               </Field>
               <Field label="Fixed override">
-                <NumberInput value={b.fixedAmount ?? null} prefix="$" placeholder="—" onChange={(v) => set(b, { fixedAmount: v && v > 0 ? v : undefined })} />
+                <NumberInput value={b.fixedAmount ?? null} prefix={currencySymbol()} placeholder="—" onChange={(v) => set(b, { fixedAmount: v && v > 0 ? v : undefined })} />
               </Field>
               <Field label="Monthly target">
-                <NumberInput value={b.monthlyTarget ?? null} prefix="$" placeholder="—" onChange={(v) => set(b, { monthlyTarget: v && v > 0 ? v : undefined })} />
+                <NumberInput value={b.monthlyTarget ?? null} prefix={currencySymbol()} placeholder="—" onChange={(v) => set(b, { monthlyTarget: v && v > 0 ? v : undefined })} />
               </Field>
               <Field label="Protected">
                 <select className="input" value={b.isProtected ? 'y' : 'n'} onChange={(e) => set(b, { isProtected: e.target.value === 'y' })}>
@@ -177,12 +178,12 @@ function MoveMoneyModal({ open, onClose, unallocated }: { open: boolean; onClose
             onClose();
           }}
         >
-          Move {amount ? fmtUsd(amount) : ''}
+          Move {amount ? fmtMoney(amount) : ''}
         </button>
       }
     >
       <div className="grid gap-3">
-        <Field label="From" hint={`Available: ${fmtUsd(fromBal)}`}>
+        <Field label="From" hint={`Available: ${fmtMoney(fromBal)}`}>
           <select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>
             <option value="__unallocated">Unallocated cash</option>
             {state.buckets.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -195,11 +196,11 @@ function MoveMoneyModal({ open, onClose, unallocated }: { open: boolean; onClose
           </select>
         </Field>
         <Field label="Amount">
-          <NumberInput prefix="$" value={amount} onChange={setAmount} />
+          <NumberInput prefix={currencySymbol()} value={amount} onChange={setAmount} />
         </Field>
         {fromBal > 0 && (
           <button type="button" className="text-left text-sm font-semibold text-accent" onClick={() => setAmount(Math.round(fromBal * 100) / 100)}>
-            Use all {fmtUsd(fromBal)}
+            Use all {fmtMoney(fromBal)}
           </button>
         )}
       </div>

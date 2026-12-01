@@ -4,6 +4,7 @@ import { useFinance } from '../../store/FinanceContext';
 import { remove, upsert } from '../../store/actions';
 import { addDays, toISODate, uid } from '../../utils/finance';
 import type { GoalPriority, SavingsGoal } from '../../types';
+import { currencySymbol } from '../../utils/currency';
 
 export function GoalEditor({ goal, open, onClose }: { goal: SavingsGoal | null; open: boolean; onClose: () => void }) {
   const { dispatch } = useFinance();
@@ -48,8 +49,8 @@ export function GoalEditor({ goal, open, onClose }: { goal: SavingsGoal | null; 
         <Field label="Goal name"><input className="input" value={g.name} placeholder="e.g. New Laptop" onChange={(e) => set({ name: e.target.value })} /></Field>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Field label="Target price"><NumberInput prefix="$" value={g.targetAmount} onChange={(v) => set({ targetAmount: v ?? 0 })} /></Field>
-        <Field label="Saved so far"><NumberInput prefix="$" value={g.savedAmount} onChange={(v) => set({ savedAmount: v ?? 0 })} /></Field>
+        <Field label="Target price"><NumberInput prefix={currencySymbol()} value={g.targetAmount} onChange={(v) => set({ targetAmount: v ?? 0 })} /></Field>
+        <Field label="Saved so far"><NumberInput prefix={currencySymbol()} value={g.savedAmount} onChange={(v) => set({ savedAmount: v ?? 0 })} /></Field>
         <Field label="Target date"><input type="date" className="input" value={g.deadline} onChange={(e) => set({ deadline: e.target.value })} /></Field>
         <Field label="Priority">
           <select className="input" value={g.priority} onChange={(e) => set({ priority: e.target.value as GoalPriority })}>

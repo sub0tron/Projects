@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { Field, Modal, NumberInput, Segmented } from '../ui/primitives';
+import { CurrencySettings } from './CurrencySettings';
 import { useFinance } from '../../store/FinanceContext';
 import { updateSettings } from '../../store/actions';
 import { DEFAULT_CORS_PROXY, getApiKeys, keySource, overrideKeys, saveOverrideKeys } from '../../services/apiKeys';
@@ -9,8 +10,9 @@ import { downloadBlob, exportBackup, importBackup } from '../../services/storage
 import { createEmptyState, createSampleState } from '../../data/sampleFinance';
 import type { ApiKeys, RiskTolerance } from '../../types';
 import { toISODate } from '../../utils/finance';
+import { currencySymbol } from '../../utils/currency';
 
-type Tab = 'keys' | 'prefs' | 'data';
+type Tab = 'keys' | 'currency' | 'prefs' | 'data';
 
 const KEY_INFO: { k: keyof ApiKeys; label: string; help: string; link: string }[] = [
   { k: 'finnhub', label: 'Finnhub API key', help: 'Free tier, 60 calls/min — stock & ETF quotes, metrics, news.', link: 'https://finnhub.io/register' },
@@ -44,7 +46,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Modal open={open} onClose={onClose} title="Settings" wide>
       <div className="mb-4">
-        <Segmented ariaLabel="Settings section" value={tab} onChange={setTab} options={[{ value: 'keys', label: 'API Keys' }, { value: 'prefs', label: 'Budget & Risk' }, { value: 'data', label: 'Backup & Data' }]} />
+        <Segmented ariaLabel="Settings section" value={tab} onChange={setTab} options={[{ value: 'keys', label: 'API Keys' }, { value: 'currency', label: 'Currency' }, { value: 'prefs', label: 'Budget' }, { value: 'data', label: 'Data' }]} />
       </div>
 
       {tab === 'keys' && (
@@ -105,13 +107,15 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
         </div>
       )}
 
+      {tab === 'currency' && <CurrencySettings onMessage={setMsg} />}
+
       {tab === 'prefs' && (
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Monthly take-home income" hint="Used for surplus projections & goal timelines.">
-            <NumberInput prefix="$" value={s.monthlyIncome} onChange={(v) => dispatch((st) => updateSettings(st, { monthlyIncome: v ?? 0 }))} />
+            <NumberInput prefix={currencySymbol()} value={s.monthlyIncome} onChange={(v) => dispatch((st) => updateSettings(st, { monthlyIncome: v ?? 0 }))} />
           </Field>
           <Field label="Monthly essentials (beyond fixed bills)" hint="Groceries, gas, household — reserved by the safe-to-spend engine.">
-            <NumberInput prefix="$" value={s.monthlyEssentials} onChange={(v) => dispatch((st) => updateSettings(st, { monthlyEssentials: v ?? 0 }))} />
+            <NumberInput prefix={currencySymbol()} value={s.monthlyEssentials} onChange={(v) => dispatch((st) => updateSettings(st, { monthlyEssentials: v ?? 0 }))} />
           </Field>
           <Field label="Emergency fund target (months)">
             <NumberInput value={s.emergencyMonths} onChange={(v) => dispatch((st) => updateSettings(st, { emergencyMonths: v ?? 0 }))} />

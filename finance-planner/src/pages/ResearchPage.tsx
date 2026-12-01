@@ -11,13 +11,19 @@ import { getCoinMarkets, getMacroDashboard, getStockMetrics, getStockQuote } fro
 import { CRYPTO_UNIVERSE, FUTURES_UNIVERSE, SIZING, STOCK_UNIVERSE } from '../data/researchUniverse';
 import { buildCryptoCard, buildFuturesCard, buildStockCard } from '../services/researchEngine';
 import { getSpec } from '../data/futuresSpecs';
-import { bucketByRole, fmtUsd } from '../utils/finance';
+import { bucketByRole, fmtMoney, fmtUsd } from '../utils/finance';
+import { getHomeCurrency } from '../utils/currency';
+import { useMarket } from '../store/MarketContext';
 import type { AssetClass, AssetResearchCard, RiskTolerance } from '../types';
 
 export function ResearchPage() {
   const { state, dispatch } = useFinance();
   const risk = state.settings.riskTolerance;
-  const investBalance = Math.max(0, bucketByRole(state.buckets, 'investments')?.balance ?? 0);
+  const { usdToHome } = useMarket();
+  const isUsd = getHomeCurrency() === 'USD';
+  const investBalanceHome = Math.max(0, bucketByRole(state.buckets, 'investments')?.balance ?? 0);
+  // Markets trade in USD, so all research sizing and the futures calculator work in USD.
+  const investBalance = investBalanceHome / usdToHome;
   const [tab, setTab] = useState<AssetClass>('stocks');
   const [onlyFits, setOnlyFits] = useState(false);
   const [preset, setPreset] = useState<CalcPreset | null>(null);
@@ -79,7 +85,7 @@ export function ResearchPage() {
       <Card>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="grid grid-cols-2 gap-4 md:flex md:gap-8">
-            <Stat label="Investments bucket" value={fmtUsd(investBalance)} sub="Basis for all position sizing" />
+            <Stat label="Investments bucket" value={fmtMoney(investBalanceHome)} sub={isUsd ? 'Basis for all position sizing' : `≈ ${fmtUsd(investBalance)} for USD-priced markets`} />
             <Stat label="Futures capital (profile)" value={fmtUsd((investBalance * SIZING.futuresCapital[risk]) / 100)} sub={`${SIZING.futuresCapital[risk]}% of bucket · ${SIZING.futuresRisk[risk]}% risk/trade`} />
           </div>
           <div>
@@ -124,7 +130,7 @@ export function ResearchPage() {
       )}
 
       <div ref={calcRef} className="scroll-mt-20">
-        <FuturesCalculator investBalance={investBalance} preset={preset} />
+        <FuturesCalculator investBalance={investBalance} homeBalanceLabel={isUsd ? undefined : fmtMoney(investBalanceHome)} preset={preset} />
       </div>
 
       <p className="flex items-start gap-2 text-xs text-ink-3">

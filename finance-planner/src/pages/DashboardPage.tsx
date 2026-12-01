@@ -8,7 +8,7 @@ import { TransactionList } from '../components/dashboard/TransactionList';
 import { SetBalanceModal } from '../components/dashboard/SetBalanceModal';
 import { useFinance } from '../store/FinanceContext';
 import { useBalanceSheet, useBucketStats, useSafeToSpend } from '../store/derived';
-import { fmtUsd } from '../utils/finance';
+import { fmtMoney } from '../utils/finance';
 
 export function DashboardPage() {
   const { state } = useFinance();
@@ -25,20 +25,20 @@ export function DashboardPage() {
       <div className="no-scrollbar scroll-snap-x -mx-4 flex gap-3 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
         <div className="card min-w-[78%] p-4 sm:min-w-[45%] md:min-w-0">
           <div className="flex items-start justify-between">
-            <Stat label="Liquid cash" value={fmtUsd(sts.liquidCash)} sub={`${state.accounts.length} account${state.accounts.length === 1 ? '' : 's'}`} big />
+            <Stat label="Liquid cash" value={fmtMoney(sts.liquidCash)} sub={`${state.accounts.length} account${state.accounts.length === 1 ? '' : 's'}`} big />
             <button type="button" className="btn btn-ghost !min-h-8 !px-2" onClick={() => setBalOpen(true)} aria-label="Update bank balance">
               <Pencil className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
         <div className="card min-w-[78%] p-4 sm:min-w-[45%] md:min-w-0">
-          <Stat label="Net worth" value={fmtUsd(bs.equity.netWorth)} sub={nwDelta !== null ? `${nwDelta >= 0 ? '+' : '−'}${fmtUsd(Math.abs(nwDelta))} vs last snapshot` : 'Owner’s equity'} tone={bs.equity.netWorth >= 0 ? undefined : 'bad'} big />
+          <Stat label="Net worth" value={fmtMoney(bs.equity.netWorth)} sub={nwDelta !== null ? `${nwDelta >= 0 ? '+' : '−'}${fmtMoney(Math.abs(nwDelta))} vs last snapshot` : 'Owner’s equity'} tone={bs.equity.netWorth >= 0 ? undefined : 'bad'} big />
         </div>
         <div className="card min-w-[78%] p-4 sm:min-w-[45%] md:min-w-0">
-          <Stat label="Safe to spend today" value={fmtUsd(sts.scenarios.balanced.daily, { cents: true })} sub="Balanced mode" tone={sts.scenarios.balanced.daily > 0 ? 'good' : 'bad'} big />
+          <Stat label="Safe to spend today" value={fmtMoney(sts.scenarios.balanced.daily, { cents: true })} sub="Balanced mode" tone={sts.scenarios.balanced.daily > 0 ? 'good' : 'bad'} big />
         </div>
         <div className="card min-w-[78%] p-4 sm:min-w-[45%] md:min-w-0">
-          <Stat label="Unallocated" value={fmtUsd(unallocated)} sub="Cash without a bucket" tone={unallocated < 0 ? 'bad' : undefined} big />
+          <Stat label="Unallocated" value={fmtMoney(unallocated)} sub="Cash without a bucket" tone={unallocated < 0 ? 'bad' : undefined} big />
         </div>
       </div>
 

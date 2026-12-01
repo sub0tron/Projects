@@ -230,7 +230,7 @@ export function sweepGoalsBucket(s: FinanceState, today = new Date()): FinanceSt
 export function buyHolding(
   s: FinanceState,
   h: Omit<Holding, 'id'>,
-  opts: { fundFromBucket: boolean },
+  opts: { fundFromBucket: boolean; /** home currency per 1 USD (prices are USD) */ usdToHome?: number },
 ): FinanceState {
   const key = (x: Pick<Holding, 'symbol' | 'assetType'>) => `${x.assetType}:${x.symbol.toUpperCase()}`;
   const existing = s.holdings.find((x) => key(x) === key(h));
@@ -244,7 +244,8 @@ export function buyHolding(
   }
   let next: FinanceState = { ...s, holdings };
   if (opts.fundFromBucket) {
-    const cost = r2(h.quantity * h.avgPrice);
+    // avgPrice is USD; the bucket and bank account are in the home currency.
+    const cost = r2(h.quantity * h.avgPrice * (opts.usdToHome ?? 1));
     const inv = bucketByRole(s.buckets, 'investments');
     const acc = primaryAccountId(s);
     next = {
@@ -307,6 +308,42 @@ export function recordSnapshot(s: FinanceState, assets: number, liabilities: num
     return { ...s, netWorthHistory: [...s.netWorthHistory.slice(0, -1), snap] };
   }
   return { ...s, netWorthHistory: [...s.netWorthHistory, snap].slice(-730) };
+}
+
+// ── Currency ────────────────────────────────────────────────────────────────
+
+/**
+ * Switch the home currency.
+ * - `factor` = new units per old unit (e.g. USD→AWG = 1.79). Pass 1 to only relabel.
+ * Converts every personal amount; investment holdings stay in USD (market currency).
+ */
+export function changeCurrency(s: FinanceState, newCode: string, factor: number): FinanceState {
+  const c = (n: number) => r2(n * factor);
+  const cOpt = (n: number | undefined) => (n === undefined ? undefined : c(n));
+  if (factor === 1) return { ...s, settings: { ...s.settings, currency: newCode, fxRateOverride: null } };
+  return {
+    ...s,
+    accounts: s.accounts.map((a) => ({ ...a, balance: c(a.balance) })),
+    transactions: s.transactions.map((t) => ({
+      ...t,
+      amount: c(t.amount),
+      splits: t.splits?.map((sp) => ({ ...sp, amount: c(sp.amount) })),
+      goalContributions: t.goalContributions && Object.fromEntries(Object.entries(t.goalContributions).map(([k, v]) => [k, c(v)])),
+    })),
+    buckets: s.buckets.map((b) => ({ ...b, balance: c(b.balance), fixedAmount: cOpt(b.fixedAmount), monthlyTarget: cOpt(b.monthlyTarget) })),
+    goals: s.goals.map((g) => ({ ...g, targetAmount: c(g.targetAmount), savedAmount: c(g.savedAmount) })),
+    physicalAssets: s.physicalAssets.map((p) => ({ ...p, value: c(p.value) })),
+    liabilities: s.liabilities.map((l) => ({ ...l, balance: c(l.balance), minPayment: cOpt(l.minPayment) })),
+    bills: s.bills.map((b) => ({ ...b, amount: c(b.amount) })),
+    netWorthHistory: s.netWorthHistory.map((h) => ({ ...h, assets: c(h.assets), liabilities: c(h.liabilities), netWorth: c(h.netWorth) })),
+    settings: {
+      ...s.settings,
+      currency: newCode,
+      fxRateOverride: null,
+      monthlyIncome: c(s.settings.monthlyIncome),
+      monthlyEssentials: c(s.settings.monthlyEssentials),
+    },
+  };
 }
 
 export function updateSettings(s: FinanceState, patch: Partial<Settings>): FinanceState {

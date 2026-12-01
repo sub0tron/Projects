@@ -410,6 +410,44 @@ export function cpiYoY(series: FredSeries): number | null {
   return ((obs[0].value! - obs[12].value!) / obs[12].value!) * 100;
 }
 
+// ── Exchange rates ──────────────────────────────────────────────────────────
+
+interface ErApiResponse {
+  result: string;
+  rates?: Record<string, number>;
+  time_last_update_unix?: number;
+}
+
+/**
+ * Daily USD-based exchange rates from ExchangeRate-API's free open endpoint
+ * (no key, CORS-enabled, includes AWG/XCG). Falls back to official pegs and
+ * approximate rates in utils/currency.ts.
+ */
+export function getFxRates(opts?: FetchOptions): Promise<MarketResult<Record<string, number>>> {
+  const url = 'https://open.er-api.com/v6/latest/USD';
+  return cachedFetch<Record<string, number>>(
+    {
+      key: 'fx:USD',
+      provider: 'exchangerate',
+      ttlMs: TTL.fx,
+      request: async () => {
+        const r = await fetchJson<ErApiResponse>(url);
+        if (r.result !== 'success' || !r.rates) throw new Error('exchange rate API returned no rates');
+        return { data: r.rates, url };
+      },
+      sample: () => ({}),
+      validate: (d) => Object.keys(d).length > 0,
+      citation: {
+        label: 'Rates By Exchange Rate API',
+        provider: 'exchangerate',
+        url: 'https://www.exchangerate-api.com',
+        endpoint: url,
+      },
+    },
+    opts,
+  );
+}
+
 // ── Convenience: price lookup for holdings ──────────────────────────────────
 
 export interface PriceLookup {

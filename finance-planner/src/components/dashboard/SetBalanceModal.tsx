@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Field, Modal, NumberInput } from '../ui/primitives';
 import { useFinance } from '../../store/FinanceContext';
 import { setAccountBalance, upsert } from '../../store/actions';
-import { fmtUsd, uid } from '../../utils/finance';
+import { fmtMoney, uid } from '../../utils/finance';
 import type { CashAccountKind } from '../../types';
+import { currencySymbol } from '../../utils/currency';
 
 export function SetBalanceModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { state, dispatch } = useFinance();
@@ -22,8 +23,8 @@ export function SetBalanceModal({ open, onClose }: { open: boolean; onClose: () 
       <p className="mb-3 text-sm text-ink-3">Enter the current balance shown in your banking app. Bank API sync can plug in here later.</p>
       <div className="space-y-3">
         {state.accounts.map((a) => (
-          <Field key={a.id} label={`${a.name} · ${a.kind}`} hint={`Currently ${fmtUsd(a.balance)}${a.lastSyncedAt ? ` · updated ${new Date(a.lastSyncedAt).toLocaleDateString()}` : ''}`}>
-            <NumberInput prefix="$" value={values[a.id] ?? null} onChange={(v) => setValues((o) => ({ ...o, [a.id]: v }))} />
+          <Field key={a.id} label={`${a.name} · ${a.kind}`} hint={`Currently ${fmtMoney(a.balance)}${a.lastSyncedAt ? ` · updated ${new Date(a.lastSyncedAt).toLocaleDateString()}` : ''}`}>
+            <NumberInput prefix={currencySymbol()} value={values[a.id] ?? null} onChange={(v) => setValues((o) => ({ ...o, [a.id]: v }))} />
           </Field>
         ))}
       </div>

@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { getHoldingPrices, type PriceLookup } from '../services/marketDataService';
+import { getFxRates, getHoldingPrices, type PriceLookup } from '../services/marketDataService';
+import { resolveUsdRate } from '../utils/currency';
+import type { MarketResult } from '../types';
 import { useFinance } from './FinanceContext';
 
 interface MarketCtx {
@@ -10,6 +12,11 @@ interface MarketCtx {
   /** Bumped when API keys change so hooks refetch. */
   keysVersion: number;
   refresh: () => void;
+  /** Units of home currency per 1 USD (1 when home is USD). */
+  usdToHome: number;
+  fxSource: 'override' | 'live' | 'peg' | 'fallback';
+  /** Raw USD rate table result (for the settings screen & citations). */
+  fx: MarketResult<Record<string, number>> | null;
 }
 
 const Ctx = createContext<MarketCtx | null>(null);
@@ -55,8 +62,24 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     };
   }, [stocks, coins, refreshNonce, keysVersion]);
 
+  // Exchange rates: only fetched when a non-USD currency is in use (or the settings screen asks).
+  const [fx, setFx] = useState<MarketResult<Record<string, number>> | null>(null);
+  const home = state.settings.currency || 'USD';
+  useEffect(() => {
+    if (home === 'USD') return;
+    let alive = true;
+    getFxRates({ force: refreshNonce > 0 }).then((r) => alive && setFx(r));
+    return () => {
+      alive = false;
+    };
+  }, [home, refreshNonce]);
+  const { rate: usdToHome, source: fxSource } = resolveUsdRate(home, fx && fx.status !== 'sample' ? fx.data : null, state.settings.fxRateOverride);
+
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
-  const value = useMemo(() => ({ lookup, loading, refreshNonce, keysVersion, refresh }), [lookup, loading, refreshNonce, keysVersion, refresh]);
+  const value = useMemo(
+    () => ({ lookup, loading, refreshNonce, keysVersion, refresh, usdToHome, fxSource, fx }),
+    [lookup, loading, refreshNonce, keysVersion, refresh, usdToHome, fxSource, fx],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

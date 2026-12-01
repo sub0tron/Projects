@@ -2,7 +2,7 @@ import { Check, Clock } from 'lucide-react';
 import { Card, cx } from '../ui/primitives';
 import { useFinance } from '../../store/FinanceContext';
 import { markBillPaid } from '../../store/actions';
-import { billIsPaid, fmtUsd, ordinal } from '../../utils/finance';
+import { billIsPaid, fmtMoney, ordinal } from '../../utils/finance';
 
 export function BillsCard() {
   const { state, dispatch } = useFinance();
@@ -11,7 +11,7 @@ export function BillsCard() {
   const debts = state.liabilities.filter((l) => l.minPayment && l.balance > 0);
   const unpaid = bills.filter((b) => !billIsPaid(b, today) && b.dueDay >= today.getDate());
   return (
-    <Card title="Upcoming obligations" subtitle={`${fmtUsd(unpaid.reduce((s, b) => s + b.amount, 0))} in bills still due this month`}>
+    <Card title="Upcoming obligations" subtitle={`${fmtMoney(unpaid.reduce((s, b) => s + b.amount, 0))} in bills still due this month`}>
       <ul className="divide-y divide-border">
         {bills.map((b) => {
           const paid = billIsPaid(b, today);
@@ -23,7 +23,7 @@ export function BillsCard() {
                 <div className="text-xs text-ink-3">Due {ordinal(b.dueDay)}{b.autopay ? ' · autopay' : ''}{past ? ' · already passed this month' : ''}</div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="tabular text-sm">{fmtUsd(b.amount)}</span>
+                <span className="tabular text-sm">{fmtMoney(b.amount)}</span>
                 {paid ? (
                   <Check className="h-4 w-4 text-good" aria-label="Paid" />
                 ) : (
@@ -41,7 +41,7 @@ export function BillsCard() {
               <div className="truncate text-sm font-medium">{l.name} minimum</div>
               <div className="flex items-center gap-1 text-xs text-ink-3"><Clock className="h-3 w-3" />Due {l.dueDay ? ordinal(l.dueDay) : '—'}</div>
             </div>
-            <span className="tabular text-sm">{fmtUsd(l.minPayment ?? 0)}</span>
+            <span className="tabular text-sm">{fmtMoney(l.minPayment ?? 0)}</span>
           </li>
         ))}
       </ul>

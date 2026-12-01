@@ -7,6 +7,7 @@ const PROVIDER_LABEL: Record<Citation['provider'], string> = {
   coingecko: 'CoinGecko',
   finnhub: 'Finnhub',
   fred: 'FRED',
+  exchangerate: 'ExchangeRate-API',
   cme: 'CME Group',
   news: 'News',
 };

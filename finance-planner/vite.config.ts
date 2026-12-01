@@ -37,7 +37,7 @@ export default defineConfig({
           {
             // Market APIs: network first, fall back to the last cached response when offline.
             urlPattern: ({ url }) =>
-              ['api.coingecko.com', 'finnhub.io', 'api.stlouisfed.org', 'corsproxy.io'].some((h) =>
+              ['api.coingecko.com', 'finnhub.io', 'api.stlouisfed.org', 'corsproxy.io', 'open.er-api.com'].some((h) =>
                 url.hostname.endsWith(h),
               ),
             handler: 'NetworkFirst',

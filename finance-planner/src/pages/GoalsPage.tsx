@@ -6,8 +6,9 @@ import { GoalEditor } from '../components/goals/GoalEditor';
 import { AffordCalculator, type AffordInput } from '../components/goals/AffordCalculator';
 import { useFinance } from '../store/FinanceContext';
 import { contributeToGoal } from '../store/actions';
-import { bucketByRole, fmtUsd, goalMonthlyNeeded, goalRemaining, monthlySurplus, sortGoalsByPriority } from '../utils/finance';
+import { bucketByRole, fmtMoney, goalMonthlyNeeded, goalRemaining, monthlySurplus, sortGoalsByPriority } from '../utils/finance';
 import type { SavingsGoal } from '../types';
+import { currencySymbol } from '../utils/currency';
 
 export function GoalsPage() {
   const { state, dispatch } = useFinance();
@@ -43,12 +44,12 @@ export function GoalsPage() {
     <div className="space-y-4 md:space-y-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="card col-span-2 p-4 md:col-span-1">
-          <Stat label="Saved toward goals" value={fmtUsd(totalSaved)} sub={`of ${fmtUsd(totalTarget)}`} />
+          <Stat label="Saved toward goals" value={fmtMoney(totalSaved)} sub={`of ${fmtMoney(totalTarget)}`} />
           <ProgressBar className="mt-2" value={totalTarget ? totalSaved / totalTarget : 0} />
         </div>
-        <div className="card p-4"><Stat label="Needed / month" value={fmtUsd(totalMonthly)} sub="to hit every deadline" /></div>
-        <div className="card p-4"><Stat label="Bucket funding / month" value={fmtUsd(monthlyFunding)} sub={bucket ? `${bucket.percent}% of income` : 'No Savings Goals bucket'} tone={monthlyFunding >= totalMonthly ? 'good' : 'warn'} /></div>
-        <div className="card col-span-2 p-4 md:col-span-1"><Stat label="Planned monthly surplus" value={fmtUsd(monthlySurplus(state))} sub="income − bills − essentials − wants" /></div>
+        <div className="card p-4"><Stat label="Needed / month" value={fmtMoney(totalMonthly)} sub="to hit every deadline" /></div>
+        <div className="card p-4"><Stat label="Bucket funding / month" value={fmtMoney(monthlyFunding)} sub={bucket ? `${bucket.percent}% of income` : 'No Savings Goals bucket'} tone={monthlyFunding >= totalMonthly ? 'good' : 'warn'} /></div>
+        <div className="card col-span-2 p-4 md:col-span-1"><Stat label="Planned monthly surplus" value={fmtMoney(monthlySurplus(state))} sub="income − bills − essentials − wants" /></div>
       </div>
 
       <div className="flex items-center justify-between">
@@ -94,12 +95,12 @@ export function GoalsPage() {
         title={`Add money · ${contrib?.name ?? ''}`}
         footer={
           <button type="button" className="btn btn-primary w-full" disabled={!contribAmt || contribAmt <= 0} onClick={() => { dispatch((s) => contributeToGoal(s, contrib!.id, contribAmt!, null)); setContrib(null); }}>
-            Contribute {contribAmt ? fmtUsd(contribAmt) : ''}
+            Contribute {contribAmt ? fmtMoney(contribAmt) : ''}
           </button>
         }
       >
         <Field label="Amount" hint={contrib?.linkedToBucket ? 'Earmarks money already in your Savings Goals bucket.' : 'Records a contribution (not linked to a bucket).'}>
-          <NumberInput prefix="$" value={contribAmt} onChange={setContribAmt} />
+          <NumberInput prefix={currencySymbol()} value={contribAmt} onChange={setContribAmt} />
         </Field>
       </Modal>
     </div>
